@@ -1,0 +1,87 @@
+extends layout
+
+block content
+  h1= title
+  p Connect to a session room and watch realtime events.
+
+  div#form
+    input#code-input(type="text" placeholder="Session code" value="ABC123")
+    input#uuid-input(type="text" placeholder="Your UUID" value="demo-user")
+    button#connect-btn Connect
+    button#disconnect-btn(disabled) Disconnect
+  div#status
+    p Status: 
+      span#conn-status Disconnected
+    p Transport: 
+      span#transport -
+    p Room: 
+      span#room -
+
+  h3 Events
+  ul#events
+
+  script(src="/socket.io/socket.io.js")
+  script.
+    (function(){
+      var socket = null;
+      var connectBtn = document.getElementById('connect-btn');
+      var disconnectBtn = document.getElementById('disconnect-btn');
+      var codeInput = document.getElementById('code-input');
+      var uuidInput = document.getElementById('uuid-input');
+      var connEl = document.getElementById('conn-status');
+      var transportEl = document.getElementById('transport');
+      var roomEl = document.getElementById('room');
+      var eventsEl = document.getElementById('events');
+
+      function addEvent(msg, data){
+        var li = document.createElement('li');
+        li.textContent = '[' + new Date().toLocaleTimeString() + '] ' + msg + (data ? (' ' + JSON.stringify(data)) : '');
+        eventsEl.appendChild(li);
+      }
+
+      function setConnected(isConnected){
+        connEl.textContent = isConnected ? 'Connected' : 'Disconnected';
+        connectBtn.disabled = isConnected;
+        disconnectBtn.disabled = !isConnected;
+      }
+
+      connectBtn.addEventListener('click', function(){
+        var code = (codeInput.value || '').trim();
+        var uuid = (uuidInput.value || '').trim() || ('demo-' + Math.random().toString(36).slice(2));
+        if(!code){
+          alert('Enter session code');
+          return;
+        }
+        var room = 'session:' + code;
+        roomEl.textContent = room;
+        socket = io({
+          auth: { uuid: uuid, room: room },
+          transports: ['websocket']
+        });
+
+        socket.on('connect', function(){
+          setConnected(true);
+          transportEl.textContent = socket.io.engine.transport.name;
+          addEvent('connect');
+        });
+        socket.on('disconnect', function(){
+          setConnected(false);
+          addEvent('disconnect');
+        });
+        socket.on('connect_error', function(err){
+          addEvent('connect_error', { message: err && err.message });
+        });
+
+        // Generic listeners
+        var events = ['session:start','session:question','session:winner','session:next','session:end','session:participant_joined','notification','test-message'];
+        events.forEach(function(ev){
+          socket.on(ev, function(payload){
+            addEvent(ev, payload);
+          });
+        });
+      });
+
+      disconnectBtn.addEventListener('click', function(){
+        if(socket){ socket.disconnect(); }
+      });
+    })();

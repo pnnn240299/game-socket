@@ -1,0 +1,117 @@
+extends layout
+
+block content
+  h1= title
+  p Welcome to #{title}
+  
+  //- div#socket-demo
+  //-   h2 WebSocket Demo
+  //-   div#connection-status
+  //-     p Status: 
+  //-       span#status Disconnected
+  //-   div#transport-info
+  //-     p Transport: 
+  //-       span#transport Unknown
+  //-   div#messages
+  //-     h3 Messages:
+  //-     ul#message-list
+  //-   div#controls
+  //-     button#connect-btn Connect
+  //-     button#disconnect-btn(disabled) Disconnect
+  //-     button#send-test-btn(disabled) Send Test Message
+  //-   div#form
+  //-     input#uuid-input(type="text" placeholder="Enter UUID" value="test-user-123")
+  //-     input#room-input(type="text" placeholder="Enter Room" value="test-room")
+  //-     button#join-btn Join Room
+
+  //- script(src="/socket.io/socket.io.js")
+  //- script.
+  //-   let socket;
+  //-   const statusEl = document.getElementById('status');
+  //-   const transportEl = document.getElementById('transport');
+  //-   const messageList = document.getElementById('message-list');
+  //-   const connectBtn = document.getElementById('connect-btn');
+  //-   const disconnectBtn = document.getElementById('disconnect-btn');
+  //-   const sendTestBtn = document.getElementById('send-test-btn');
+  //-   const uuidInput = document.getElementById('uuid-input');
+  //-   const roomInput = document.getElementById('room-input');
+  //-   const joinBtn = document.getElementById('join-btn');
+
+  //-   function addMessage(message) {
+  //-     const li = document.createElement('li');
+  //-     li.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+  //-     messageList.appendChild(li);
+  //-   }
+
+  //-   function updateStatus(status, transport = null) {
+  //-     statusEl.textContent = status;
+  //-     if (transport) {
+  //-       transportEl.textContent = transport;
+  //-     }
+  //-   }
+
+  //-   function updateButtons(connected) {
+  //-     connectBtn.disabled = connected;
+  //-     disconnectBtn.disabled = !connected;
+  //-     sendTestBtn.disabled = !connected;
+  //-     joinBtn.disabled = connected;
+  //-   }
+
+  //-   connectBtn.addEventListener('click', () => {
+  //-     const uuid = uuidInput.value || 'test-user-123';
+  //-     const room = roomInput.value || 'test-room';
+      
+  //-     socket = io({
+  //-       auth: {
+  //-         uuid: uuid,
+  //-         room: room
+  //-       },
+  //-       transports: ['websocket'] // Force WebSocket on client side too
+  //-     });
+
+  //-     socket.on('connect', () => {
+  //-       updateStatus('Connected', socket.io.engine.transport.name);
+  //-       updateButtons(true);
+  //-       addMessage('Connected to server');
+  //-     });
+
+  //-     socket.on('disconnect', () => {
+  //-       updateStatus('Disconnected');
+  //-       updateButtons(false);
+  //-       addMessage('Disconnected from server');
+  //-     });
+
+  //-     socket.on('connect_error', (error) => {
+  //-       updateStatus('Connection Error');
+  //-       addMessage(`Connection error: ${error.message}`);
+  //-     });
+
+  //-     socket.on('test-message', (data) => {
+  //-       addMessage(`Received test message: ${JSON.stringify(data)}`);
+  //-     });
+
+  //-     socket.on('notification', (data) => {
+  //-       addMessage(`Received notification: ${JSON.stringify(data)}`);
+  //-     });
+  //-   });
+
+  //-   disconnectBtn.addEventListener('click', () => {
+  //-     if (socket) {
+  //-       socket.disconnect();
+  //-     }
+  //-   });
+
+  //-   sendTestBtn.addEventListener('click', () => {
+  //-     if (socket) {
+  //-       socket.emit('test-message', { message: 'Hello from client!', timestamp: Date.now() });
+  //-       addMessage('Sent test message');
+  //-     }
+  //-   });
+
+  //-   joinBtn.addEventListener('click', () => {
+  //-     const uuid = uuidInput.value;
+  //-     const room = roomInput.value;
+  //-     if (uuid && room) {
+  //-       addMessage(`Will join room: ${room} with UUID: ${uuid}`);
+  //-     }
+  //-   });
