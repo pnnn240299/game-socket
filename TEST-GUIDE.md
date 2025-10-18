@@ -54,31 +54,6 @@ node test-api.js
 - Test users info
 - Test push notification
 
-### 3. Test Game Flow (`test-game-flow.js`)
-
-Test flow game hoàn chỉnh với multiple clients:
-
-```bash
-npm run test-game
-# hoặc
-node test-game-flow.js
-```
-
-**Chức năng:**
-- Tạo multiple clients (3 players)
-- Simulate complete game flow
-- Test tất cả Socket.IO events
-- Test API integration
-- Simulate real game scenario
-
-### 4. Test All (`test-all`)
-
-Chạy tất cả tests:
-
-```bash
-npm run test-all
-```
-
 ## 📊 Test Scenarios
 
 ### Scenario 1: Basic Connection

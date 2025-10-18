@@ -14,20 +14,20 @@ function emitToSession(code, event, payload) {
 
 router.post('/push-notification', (req, res) => {
 
-    const { uuid, batch_id, payload, event } = req.body;
-    const user = global.users ? global.users[uuid] : null;
+	const { uuid, batch_id, payload, event } = req.body;
+	const user = global.users ? global.users[uuid] : null;
 
-    console.log(`Push notification to uuid: ${uuid} - batch id: ${batch_id} - event: ${event}`);
+	console.log(`Push notification to uuid: ${uuid} - batch id: ${batch_id} - event: ${event}`);
 
-    if (user && global.io) {
-        const { room } = user;
-        console.log(`Push notification to room: ${room}`);
-        global.io.to(room).emit(event, { uuid, batch_id, payload });
+	if (user && global.io) {
+		const { room } = user;
+		console.log(`Push notification to room: ${room}`);
+		global.io.to(room).emit(event, { uuid, batch_id, payload });
 
-        return res.send({ status: 'ok' });
-    }
+		return res.send({ status: 'ok' });
+	}
 
-    return res.status(404).send({ error: 'User not found' });
+	return res.status(404).send({ error: 'User not found' });
 });
 
 // Generic broadcast to a session room
@@ -95,48 +95,88 @@ router.post('/sessions/:code/participant-joined', (req, res) => {
 
 // Test endpoint to send notification to all users in a room
 router.post('/test-notification', (req, res) => {
-    const { room, message } = req.body;
-    
-    if (!room) {
-        return res.status(400).send({ error: 'Room is required' });
-    }
+	const { room, message } = req.body;
 
-    console.log(`Sending test notification to room: ${room}`);
-    
-    if (global.io) {
-        global.io.to(room).emit('notification', {
-            message: message || 'Test notification',
-            timestamp: Date.now(),
-            room: room
-        });
-        
-        return res.send({ 
-            status: 'ok', 
-            message: `Notification sent to room: ${room}`,
-            timestamp: Date.now()
-        });
-    }
+	if (!room) {
+		return res.status(400).send({ error: 'Room is required' });
+	}
 
-    return res.status(500).send({ error: 'Socket.IO not initialized' });
+	console.log(`Sending test notification to room: ${room}`);
+
+	if (global.io) {
+		global.io.to(room).emit('notification', {
+			message: message || 'Test notification',
+			timestamp: Date.now(),
+			room: room
+		});
+
+		return res.send({
+			status: 'ok',
+			message: `Notification sent to room: ${room}`,
+			timestamp: Date.now()
+		});
+	}
+
+	return res.status(500).send({ error: 'Socket.IO not initialized' });
+});
+
+// Generic emit endpoint for Laravel
+router.post('/emit', (req, res) => {
+	const { event, data, room } = req.body;
+
+	if (!event) {
+		return res.status(400).send({ error: 'event is required' });
+	}
+
+	if (!global.io) {
+		return res.status(500).send({ error: 'Socket.IO not initialized' });
+	}
+
+	try {
+		if (room) {
+			// Check how many clients are in the room
+			const roomClients = global.io.sockets.adapter.rooms.get(room);
+			const clientCount = roomClients ? roomClients.size : 0;
+			console.log(`📡 Room '${room}' has ${clientCount} clients`);
+
+			// Emit to specific room
+			global.io.to(room).emit(event, data);
+			console.log(`✅ Emitted event '${event}' to room '${room}' (${clientCount} clients)`, data);
+		} else {
+			// Emit to all connected clients
+			global.io.emit(event, data);
+			console.log(`✅ Emitted event '${event}' to all clients`, data);
+		}
+
+		return res.json({
+			status: 'ok',
+			event,
+			room: room || 'all',
+			timestamp: Date.now()
+		});
+	} catch (error) {
+		console.error('Error emitting event:', error);
+		return res.status(500).send({ error: 'Failed to emit event' });
+	}
 });
 
 // Get connected users info
 router.get('/users', (req, res) => {
-    if (!global.users) {
-        return res.json({ users: {} });
-    }
-    
-    const usersInfo = Object.keys(global.users).map(uuid => ({
-        uuid,
-        room: global.users[uuid].room,
-        connected: global.users[uuid].socket.connected,
-        transport: global.users[uuid].socket.conn.transport.name
-    }));
-    
-    return res.json({ 
-        users: usersInfo,
-        total: usersInfo.length
-    });
+	if (!global.users) {
+		return res.json({ users: {} });
+	}
+
+	const usersInfo = Object.keys(global.users).map(uuid => ({
+		uuid,
+		room: global.users[uuid].room,
+		connected: global.users[uuid].socket.connected,
+		transport: global.users[uuid].socket.conn.transport.name
+	}));
+
+	return res.json({
+		users: usersInfo,
+		total: usersInfo.length
+	});
 });
 
 module.exports = router;
